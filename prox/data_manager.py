@@ -393,6 +393,12 @@ def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
         return (df[~dup_mask], n_removed) if n_removed else (df, 0)
     keys = [case_col, act_col] + attrs
 
+    # Sorted working copy; '_pos' keeps each row's original position in df
+    work = df[keys].copy()
+    work['_ts'] = pd.to_datetime(df[ts_col])
+    work['_pos'] = np.arange(len(df))
+    work = work.sort_values([case_col, '_ts', '_pos'], kind='mergesort')
+
     gap = (
         work.groupby(keys, dropna=False, sort=False)['_ts']
         .diff()
@@ -403,7 +409,7 @@ def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
         & ~work[act_col].isin(NEAR_DUPLICATE_EXCLUDED_ACTIVITIES)
     )
     near = np.zeros(len(df), dtype=bool)
-    near[keys.loc[near_sorted, '_pos'].to_numpy()] = True
+    near[work.loc[near_sorted, '_pos'].to_numpy()] = True
 
     dup_mask = exact | near
     n_removed = int(dup_mask.sum())
