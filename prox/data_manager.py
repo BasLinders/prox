@@ -403,7 +403,7 @@ def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
         & ~work[act_col].isin(NEAR_DUPLICATE_EXCLUDED_ACTIVITIES)
     )
     near = np.zeros(len(df), dtype=bool)
-    near[work.loc[near_sorted, '_pos'].to_numpy()] = True
+    near[keys.loc[near_sorted, '_pos'].to_numpy()] = True
 
     dup_mask = exact | near
     n_removed = int(dup_mask.sum())
