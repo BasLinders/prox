@@ -577,6 +577,34 @@ def test_drop_duplicate_events_empty_df():
     assert result.empty
 
 
+# --- test_drop_duplicate_events_near_duplicate_same_page_is_removed ---
+
+def _log(rows):
+    return pd.DataFrame(rows, columns=['case:concept:name', 'concept:name',
+                                       'time:timestamp', 'page_path'])
+
+def test_drop_duplicate_events_near_duplicate_same_page_is_removed():
+    df = _log([('c1', 'page_view', pd.Timestamp('2026-10-05 12:00:00'), '/nl/products/a'),
+               ('c1', 'page_view', pd.Timestamp('2026-10-05 12:00:02'), '/nl/products/a')])
+    out, n = drop_duplicate_events(df)
+    assert n == 1 and len(out) == 1
+
+def test_drop_duplicate_events_near_duplicate_different_page_is_kept():
+    df = _log([('c1', 'page_view', pd.Timestamp('2026-10-05 12:00:00'), '/nl/products/a'),
+               ('c1', 'page_view', pd.Timestamp('2026-10-05 12:00:02'), '/nl/products/b')])
+    assert drop_duplicate_events(df)[1] == 0
+
+def test_drop_duplicate_events_same_page_outside_window_is_kept():
+    df = _log([('c1', 'page_view', pd.Timestamp('2026-10-05 12:00:00'), '/nl/products/a'),
+               ('c1', 'page_view', pd.Timestamp('2026-10-05 12:01:00'), '/nl/products/a')])
+    assert drop_duplicate_events(df)[1] == 0
+
+def test_drop_duplicate_events_excluded_activity_is_kept():
+    df = _log([('c1', 'add_to_cart', pd.Timestamp('2026-10-05 12:00:00'), '/nl/products/a'),
+               ('c1', 'add_to_cart', pd.Timestamp('2026-10-05 12:00:01'), '/nl/products/a')])
+    assert drop_duplicate_events(df)[1] == 0
+
+
 # --- winsorize_series ---
 
 def test_winsorize_series_percentile_caps_a_single_extreme_outlier():

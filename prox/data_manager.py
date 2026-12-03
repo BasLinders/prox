@@ -20,6 +20,14 @@ _ACTIVITY_FLAG_COLUMNS = {
     'add_to_cart': ['add_to_cart', 'add_to_basket'],
 }
 
+# Near-duplicate settings (module-level so the function signature stays unchanged)
+NEAR_DUPLICATE_WINDOW_SECONDS: float = 5.0
+# Extra columns that must match for two events to count as duplicates.
+# Columns not present in the log are ignored; NaN matches NaN.
+NEAR_DUPLICATE_ATTRIBUTE_COLS: Tuple[str, ...] = ('page_path', 'item_name')
+# Activities where fast repeats are real behaviour and should never be merged.
+NEAR_DUPLICATE_EXCLUDED_ACTIVITIES: Tuple[str, ...] = ('add_to_cart', 'remove_from_cart')
+
 
 def load_and_validate_csv(
     uploaded_file,
@@ -276,6 +284,10 @@ def check_data_quality(df: pd.DataFrame) -> Dict[str, Any]:
     exact duplicate events, cases with no transitions to analyse, and events
     logged out of chronological order within a case.
 
+    NOTE: Reports only exact duplicates, while drop_duplicate_events() also
+    drops near-duplicates. The number reported by this function is lower than
+    the actual count of rows to be removed.
+
     Returns
     -------
     dict with keys:
@@ -334,14 +346,30 @@ def check_data_quality(df: pd.DataFrame) -> Dict[str, Any]:
 
 def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     """
-    Removes exact duplicate events - the same (case, activity, timestamp)
-    triple check_data_quality() flags - keeping the first occurrence of each,
-    so repeated rows don't double-count activity frequencies and transition
-    timings.
+    Removes duplicate events, keeping the first occurrence of each, so repeated
+    rows don't double-count activity frequencies and transition timings.
 
-    Deterministic for a given row order, so applying it separately to two
-    frames with the same rows in the same order (e.g. the raw log and its
-    analysis-ready copy) removes the same events from both.
+    Two kinds of duplicates are removed:
+
+    1. Exact duplicates - the same (case, activity, timestamp) triple
+       check_data_quality() flags (unchanged behaviour).
+    2. Near-duplicates - the same activity in the same case, with the same
+       values in NEAR_DUPLICATE_ATTRIBUTE_COLS, within
+       NEAR_DUPLICATE_WINDOW_SECONDS of the previous identical event. This
+       catches double tagging (e.g. a site tag plus a Shopify web pixel firing
+       the same event a second or two apart), where timestamps differ.
+       The two events need not be adjacent, and different pages/items that
+       share an activity label are never merged. Activities in
+       NEAR_DUPLICATE_EXCLUDED_ACTIVITIES are skipped.
+
+    Each event is compared to the previous identical event, whether or not that
+    one was removed, so a burst of identical events less than the window apart
+    collapses to the first event.
+
+    Deterministic for a given row order (stable sort on case, timestamp,
+    original position), so applying it separately to two frames with the same
+    rows in the same order (e.g. the raw log and its analysis-ready copy)
+    removes the same events from both.
 
     Returns
     -------
@@ -350,7 +378,40 @@ def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     if df is None or df.empty:
         return df, 0
 
-    dup_mask = df.duplicated(subset=['case:concept:name', 'concept:name', 'time:timestamp'], keep='first')
+    case_col, act_col, ts_col = 'case:concept:name', 'concept:name', 'time:timestamp'
+
+    # 1. Exact duplicates
+    exact = df.duplicated(subset=[case_col, act_col, ts_col], keep='first').to_numpy()
+
+    # 2. Near-duplicates
+    attrs = [c for c in NEAR_DUPLICATE_ATTRIBUTE_COLS if c in df.columns]
+    if not attrs:
+        # Without page/item attributes we can't tell a double-tagged hit from a
+        # real repeat of the same activity, so fall back to exact duplicates only.
+        dup_mask = exact
+        n_removed = int(dup_mask.sum())
+        return (df[~dup_mask], n_removed) if n_removed else (df, 0)
+    keys = [case_col, act_col] + attrs
+
+    # Sorted working copy; '_pos' keeps each row's original position in df
+    work = df[keys].copy()
+    work['_ts'] = pd.to_datetime(df[ts_col])
+    work['_pos'] = np.arange(len(df))
+    work = work.sort_values([case_col, '_ts', '_pos'], kind='mergesort')
+
+    gap = (
+        work.groupby(keys, dropna=False, sort=False)['_ts']
+        .diff()
+        .dt.total_seconds()
+    )
+    near_sorted = (
+        (gap <= NEAR_DUPLICATE_WINDOW_SECONDS).fillna(False)
+        & ~work[act_col].isin(NEAR_DUPLICATE_EXCLUDED_ACTIVITIES)
+    )
+    near = np.zeros(len(df), dtype=bool)
+    near[work.loc[near_sorted, '_pos'].to_numpy()] = True
+
+    dup_mask = exact | near
     n_removed = int(dup_mask.sum())
     if not n_removed:
         return df, 0
