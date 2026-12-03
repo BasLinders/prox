@@ -385,12 +385,13 @@ def drop_duplicate_events(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
 
     # 2. Near-duplicates
     attrs = [c for c in NEAR_DUPLICATE_ATTRIBUTE_COLS if c in df.columns]
+    if not attrs:
+        # Without page/item attributes we can't tell a double-tagged hit from a
+        # real repeat of the same activity, so fall back to exact duplicates only.
+        dup_mask = exact
+        n_removed = int(dup_mask.sum())
+        return (df[~dup_mask], n_removed) if n_removed else (df, 0)
     keys = [case_col, act_col] + attrs
-
-    work = df[keys].copy()
-    work['_ts'] = pd.to_datetime(df[ts_col])
-    work['_pos'] = np.arange(len(df))
-    work = work.sort_values([case_col, '_ts', '_pos'], kind='mergesort')
 
     gap = (
         work.groupby(keys, dropna=False, sort=False)['_ts']
