@@ -575,3 +575,29 @@ def test_page_urls_can_be_turned_off(app):
     assert app.session_state["cfg_loop_params_default"]["url_col"] is None
     assert app.session_state["loop_result"]["page_loops"] is None
     assert any("No page URLs in this analysis" in i.value for i in app.info)
+
+
+# Opens every results tab after a run - and clicks its main button where it
+# has one - and checks that nothing raised. The other tests mostly stay on the
+# first tab, so a tab's own actions could otherwise break unnoticed.
+@pytest.mark.parametrize("tab, button", [
+    ("Process Maps", None),
+    ("Variants", None),
+    ("Loops & Switches", None),
+    ("Bottlenecks", None),
+    ("Conformance", None),
+    ("Funnel", "Run Funnel Analysis"),
+    ("Business Insights", None),
+    ("Session Insights", None),
+    ("Segment Comparison", "Compare Segments"),
+    ("Predictive Insights", "Train Propensity Model"),
+])
+def test_every_results_tab_renders(app, tab, button):
+    _run_mock_analysis(app)
+    app.session_state["active_results_tab"] = tab
+    app.run()
+    assert not app.exception
+
+    if button:
+        next(b for b in app.button if b.label == button).click().run()
+        assert not app.exception

@@ -6,9 +6,10 @@ For more efficient maintenance and runs
 
 ### Speed benefits after
 
-**Only the changed tab re-runs**
-Right now any widget change in any tab re-runs the whole script, including the other nine tabs. Once each tab is its own render(results) function, we can wrap it in `@st.fragment`, 
-so a change inside the Loops tab re-runs only the Loops tab. Tabs with their own controls (Loops, Funnel, Conformance, Segments, Predictive) would respond noticeably faster.
+*Corrected during step 2: the results area is already one `@st.fragment`, and the tabs are not lazy.*
 
-**Hidden tabs don't have to render** 
-`st.tabs` builds the content of all ten tabs on every rerun, even the ones the user can't see. With tabs as separate functions, it's easy to switch to navigation that builds only the selected tab.
+**Only the changed tab re-runs**
+A widget change inside the results area already re-runs only that fragment (the run summary, all ten tabs, the AI conclusion and the PDF builder), not the sidebar or data loading. Wrapping each tab's `render()` in its own `@st.fragment` would narrow that to the one tab. Tabs with their own controls (Loops, Funnel, Conformance, Segments, Predictive) would respond faster.
+
+**Hidden tabs don't have to render**
+All ten tabs run on every rerun. `on_change="rerun"` only makes Streamlit track the selected tab; a hidden tab's code is skipped only when it's wrapped in `if tab.open:`. That check is now one line per tab in `app/results.py`. Careful: Streamlit drops the state of widgets that don't render in a run, so the Funnel and Loops settings (which the run summary's save and the presets read) would need to be kept in session state first.
