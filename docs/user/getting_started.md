@@ -54,7 +54,7 @@ git pull
 
 ### 4. Install Python Dependencies
 
-Install all required libraries (pandas, numpy, matplotlib, seaborn, pm4py, streamlit):
+Install ProX and its required libraries (pandas, numpy, matplotlib, seaborn, pm4py, streamlit, reportlab, scikit-learn), as declared in `pyproject.toml`:
 
 ```bash
 pip install -r requirements.txt

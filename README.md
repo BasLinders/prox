@@ -58,12 +58,11 @@ pip install -r requirements.txt
 
 No compilation step is needed. The Cython conformance module from earlier versions has been replaced with pure Python.
 
-Three optional extras unlock features that most users won't need:
+All dependencies are declared in `pyproject.toml`. `requirements.txt` installs ProX from it with the `[ml]` extra (Predictive Insights tab) and the BigQuery client libraries. For development, `pip install -r requirements-dev.txt` adds pytest and pyflakes.
+
+Two optional extras unlock features that most users won't need:
 
 ```bash
-# Predictive Insights tab (conversion-propensity model)
-pip install -e ".[ml]"
-
 # BigQuery live data source (also requires a filled-in .streamlit/secrets.toml)
 pip install -e ".[bigquery]"
 
@@ -71,7 +70,7 @@ pip install -e ".[bigquery]"
 pip install -e ".[ai]"
 ```
 
-All three degrade gracefully to an on-screen message rather than crashing when their extra isn't installed.
+These, and the Predictive Insights tab on a bare `pip install -e .`, degrade gracefully to an on-screen message rather than crashing when their extra isn't installed.
 
 ---
 
@@ -301,9 +300,10 @@ output/             Generated PNGs and CSVs (created on first run)
 
 ## Documentation
 
-- [`docs/getting_started.md`](docs/getting_started.md) - setup, running the app, troubleshooting.
-- [`docs/docs.md`](docs/docs.md) - process mining concepts (fitness, precision, alignment) explained for non-technical readers.
-- [`docs/dev_roadmap.md`](docs/dev_roadmap.md) - current development status and roadmap, for anyone tracking or contributing to ProX.
+- [`docs/user/getting_started.md`](docs/user/getting_started.md) - setup, running the app, troubleshooting.
+- [`docs/user/concepts.md`](docs/user/concepts.md) - process mining concepts (fitness, precision, alignment) explained for non-technical readers.
+- [`docs/dev/dev_roadmap.md`](docs/dev/dev_roadmap.md) - current development status and roadmap, for anyone tracking or contributing to ProX.
+- [`docs/dev/cleanup.md`](docs/dev/cleanup.md) - the staged plan for restructuring the repo.
 
 ---
 

@@ -648,7 +648,7 @@ def test_summarize_user_journeys_empty_input_returns_empty():
     assert list(result.columns) == ['user_id', 'session_count', 'journey']
 
 
-# --- _contains_any / empty keyword-list guard (regression) ---
+# --- contains_any / empty keyword-list guard (regression) ---
 
 def test_analyze_repeat_purchases_empty_purchase_values_matches_nothing(tmp_path):
     """Regression test: '|'.join([]) produces the empty-string pattern '',

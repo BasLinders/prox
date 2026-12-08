@@ -41,7 +41,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from .analytics import _normalize_values, _purchase_row_mask
+from ._common import normalize_values, purchase_row_mask
 
 EXIT_LABEL = '(exit)'
 
@@ -742,8 +742,8 @@ def analyze_loops(
     core, masks = _sequence_loops(work, case_col, activity_col, top_n)
     result.update(core)
 
-    purchase_mask = _purchase_row_mask(
-        work, activity_col, _normalize_values(purchase_values, ['purchase', 'has_purchase'])
+    purchase_mask = purchase_row_mask(
+        work, activity_col, normalize_values(purchase_values, ['purchase', 'has_purchase'])
     )
     converted_cases = set(work.loc[purchase_mask, case_col]) if purchase_mask.any() else None
 

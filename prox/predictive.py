@@ -36,7 +36,7 @@ precedent. Per-case scoring exists only as the private
 _score_in_progress_cases() helper, consumed exclusively by
 summarize_propensity_scores(), which is the only public scoring output.
 
-Deliberately out of scope for v1 (see docs/ML_roadmap.md): UI, real-time/
+Deliberately out of scope for v1 (see docs/dev/ML_roadmap.md): UI, real-time/
 streaming scoring, model persistence/export, multi-class outcomes, automatic
 hyperparameter tuning, and wiring into incremental.py's cache (that cache
 merges *data* across runs; this feature retrains synchronously on whatever
@@ -61,7 +61,7 @@ from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
 
-from .analytics import _contains_any
+from ._common import contains_any
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +173,7 @@ def split_completed_in_progress(
         errors.append("No outcome activity given.")
         return empty
 
-    outcome_mask = _contains_any(df[activity_col], outcome_values)
+    outcome_mask = contains_any(df[activity_col], outcome_values)
     first_outcome_ts = df[outcome_mask].groupby(case_col)[timestamp_col].min()
     case_start = df.groupby(case_col)[timestamp_col].min()
     case_last = df.groupby(case_col)[timestamp_col].max()
@@ -389,7 +389,7 @@ def train_propensity_model(
     sklearn Pipeline/ColumnTransformer.
 
     Hard data-adequacy guard (a deliberate departure from the rest of
-    PRoX's "always warn, never block" convention - see docs/ML_roadmap.md):
+    PRoX's "always warn, never block" convention - see docs/dev/ML_roadmap.md):
     refuses to train, returning model=None and a populated 'errors' list,
     unless there are at least `min_cases_per_class` (default 30) completed
     cases in BOTH the positive and negative classes. Below that, a held-out
