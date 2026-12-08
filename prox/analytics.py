@@ -7,21 +7,9 @@ import seaborn as sns
 import traceback
 from typing import Dict, Any, Tuple, List
 
+from ._common import contains_any, normalize_values, purchase_row_mask
+
 logger = logging.getLogger(__name__)
-
-
-def _contains_any(series: pd.Series, values: list) -> pd.Series:
-    """Case-insensitive substring match against any of `values`.
-
-    An empty `values` list returns an all-False mask - '|'.join([]) would
-    otherwise produce the empty-string pattern '', and str.contains('')
-    matches every row, silently classifying everything as a match instead
-    of nothing.
-    """
-    if not values:
-        return pd.Series(False, index=series.index)
-    pattern = '|'.join(str(v).lower() for v in values)
-    return series.astype(str).str.lower().str.contains(pattern, na=False)
 
 
 def get_event_log_summary(event_log_df: pd.DataFrame) -> Tuple[Dict[str, Any] | None, list]:
@@ -447,15 +435,6 @@ def _generate_performance_recommendations(results: Dict[str, Any], health_score:
     return recommendations
 
 
-def _normalize_values(values, default: list) -> list:
-    """None -> default list, a bare string -> one-item list, otherwise unchanged."""
-    if values is None:
-        return default
-    if isinstance(values, str):
-        return [values]
-    return values
-
-
 def _pick_revenue_column(df: pd.DataFrame, revenue_col: str) -> str | None:
     """Smart revenue column detection: the first candidate that has values > 0,
     falling back to the first candidate that exists at all (with a warning)."""
@@ -475,31 +454,6 @@ def _pick_revenue_column(df: pd.DataFrame, revenue_col: str) -> str | None:
             logger.warning("No revenue column with >0 values found. Defaulting to '%s'.", cols_map[cand.lower()])
             return cols_map[cand.lower()]
     return None
-
-
-def _purchase_row_mask(df: pd.DataFrame, activity_col: str, purchase_values: list) -> pd.Series:
-    """Rows that are purchase evidence: an activity name matching purchase_values,
-    or a positive value in any purchase/conversion flag column.
-
-    Revenue/price values alone are deliberately NOT treated as purchase evidence:
-    GA4-style logs commonly attach event_value/price to browsing events too
-    (view_item, add_to_cart), not just completed transactions, so "revenue > 0
-    somewhere in this case" previously misclassified cart-abandoners as buyers.
-    """
-    mask_text = _contains_any(df[activity_col], purchase_values)
-
-    mask_col = pd.Series(False, index=df.index)
-    for flag_col in [c for c in df.columns if 'purchase' in c.lower() or 'conversion' in c.lower()]:
-        if flag_col == activity_col:
-            continue
-        try:
-            hits = pd.to_numeric(df[flag_col], errors='coerce').fillna(0) > 0
-            if hits.sum() > 0:
-                mask_col = mask_col | hits
-        except Exception:
-            pass
-
-    return mask_text | mask_col
 
 
 def analyze_repeat_purchases(
@@ -536,8 +490,8 @@ def analyze_repeat_purchases(
     }
     empty = {"metrics": empty_metrics, "charts": {}}
 
-    purchase_values = _normalize_values(purchase_values, ['purchase', 'has_purchase'])
-    cart_values = _normalize_values(cart_values, ['add_to_cart', 'add_to_basket'])
+    purchase_values = normalize_values(purchase_values, ['purchase', 'has_purchase'])
+    cart_values = normalize_values(cart_values, ['add_to_cart', 'add_to_basket'])
 
     os.makedirs(output_folder, exist_ok=True)
     cols_map = {c.lower(): c for c in df.columns}
@@ -570,13 +524,13 @@ def analyze_repeat_purchases(
     df[real_time_col] = pd.to_datetime(df[real_time_col], utc=True)
 
     # --- Purchase detection (activity name or an explicit flag column) ---
-    purchase_row_mask = _purchase_row_mask(df, real_activity_col, purchase_values)
-    purchase_case_ids = df.loc[purchase_row_mask, real_order_col].unique()
+    is_purchase_row = purchase_row_mask(df, real_activity_col, purchase_values)
+    purchase_case_ids = df.loc[is_purchase_row, real_order_col].unique()
 
     # --- Cart detection (activity name or an explicit flag column) ---
     # Computed independently of purchase detection so abandonment can still be
     # reported even when zero purchases exist (100% abandonment).
-    mask_cart_text = _contains_any(df[real_activity_col], cart_values)
+    mask_cart_text = contains_any(df[real_activity_col], cart_values)
 
     mask_cart_col = pd.Series(False, index=df.index)
     for flag_col in [c for c in df.columns if 'cart' in c.lower() or 'basket' in c.lower()]:
@@ -625,7 +579,7 @@ def analyze_repeat_purchases(
     # so a browsed-but-not-bought item's price can't be reported as the order
     # value. Revenue is summed rather than maxed, in case a case has multiple
     # purchase-line-item rows that together make up the order total.
-    purchase_traces = df[purchase_row_mask].copy()
+    purchase_traces = df[is_purchase_row].copy()
     agg_rules = {real_time_col: 'min', real_user_col: 'first'}
     if real_rev_col:
         purchase_traces[real_rev_col] = pd.to_numeric(purchase_traces[real_rev_col], errors='coerce').fillna(0)
@@ -1083,7 +1037,7 @@ def analyze_variant_outcomes(
     errors: List[str] = []
     empty = {'routes': {}, 'summary': {}, 'errors': errors}
 
-    purchase_values = _normalize_values(purchase_values, ['purchase', 'has_purchase'])
+    purchase_values = normalize_values(purchase_values, ['purchase', 'has_purchase'])
 
     if df is None or df.empty:
         errors.append("Event log is empty.")
@@ -1095,7 +1049,7 @@ def analyze_variant_outcomes(
         return empty
 
     work = df.sort_values([case_col, timestamp_col], kind='stable')
-    purchase_mask = _purchase_row_mask(work, activity_col, purchase_values)
+    purchase_mask = purchase_row_mask(work, activity_col, purchase_values)
     if not purchase_mask.any():
         errors.append(
             f"No purchase events found (purchase_values={purchase_values}); conversion per variant "
@@ -1284,9 +1238,9 @@ def classify_sessions(
 
     df = df.copy()
 
-    df['_is_purchase'] = _contains_any(df[real_activity_col], purchase_values)
-    df['_is_cart'] = _contains_any(df[real_activity_col], cart_values)
-    df['_is_research'] = _contains_any(df[real_activity_col], research_keywords)
+    df['_is_purchase'] = contains_any(df[real_activity_col], purchase_values)
+    df['_is_cart'] = contains_any(df[real_activity_col], cart_values)
+    df['_is_research'] = contains_any(df[real_activity_col], research_keywords)
 
     grouped = df.groupby(real_session_col, observed=True).agg(
         user_id=(real_user_col, 'first'),
