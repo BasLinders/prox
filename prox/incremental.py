@@ -2,7 +2,7 @@
 Incremental analysis: an on-disk cache that lets a recurring event-log export
 accumulate across runs instead of being reprocessed from scratch each time.
 
-Scope (see docs/dev_roadmap.md's "Incremental analysis" entry): this is
+Scope (see docs/dev/dev_roadmap.md's "Incremental analysis" entry): this is
 incremental *data ingestion*, not incremental *algorithmic* discovery/
 conformance. pm4py's discovery and conformance-checking algorithms have no
 "add one more trace" incremental mode, so run_full_analysis() still runs a
@@ -11,7 +11,7 @@ merge round trip on data already seen before, and it lets a user keep
 uploading only the *new* rows of a recurring export (e.g. "this week's GA4
 CSV") instead of re-exporting and re-uploading the full history each time.
 
-Deliberately out of scope: the ML/Predictive Insights tab (docs/ML_roadmap.md)
+Deliberately out of scope: the ML/Predictive Insights tab (docs/dev/ML_roadmap.md)
 is not wired into this cache. That feature's v1 design retrains synchronously
 on whatever log is currently loaded, with no model persistence/versioning -
 mixing that with this cache would require solving label churn (a case that

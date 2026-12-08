@@ -17,7 +17,7 @@ traffic_source, traffic_medium, category, geo_country) lands directly on
 PRoX's existing COLUMN_MAPPINGS, and the segment columns are picked up
 automatically by the Segment Comparison tab's generic low-cardinality
 column scan -- no prox/config.py changes needed either (see
-docs/dev_roadmap.md's "BigQuery live data source" section for the full
+docs/dev/dev_roadmap.md's "BigQuery live data source" section for the full
 compatibility assessment).
 
 Requires the optional `foe[bigquery]` extra and a filled-in

@@ -222,7 +222,7 @@ def _describe_reference_stages(stages: list) -> str:
 # A*. 2,000 is well above PRoX's default sample size (250) - comfortably
 # tractable on a laptop for most logs - while still being the point where
 # unsampled exact alignments on a noisy/high-variant clickstream log start
-# to noticeably drag, per profiling in docs/dev_optimization.md (conformance
+# to noticeably drag, per profiling in docs/dev/dev_optimization.md (conformance
 # is the single biggest cost share even sampled at 250; discovery/viz already
 # scale linearly with event count, so letting conformance scale too compounds
 # that at real volume).
@@ -1240,7 +1240,7 @@ st.session_state["case_grouping"] = case_grouping
 # loaded/validated but before anything downstream (outlier handling,
 # filtering, sampling) touches it, so a merge-with-cache changes what the
 # rest of the page sees exactly as if a bigger file had been uploaded
-# directly. See docs/dev_roadmap.md's "Incremental analysis" entry and
+# directly. See docs/dev/dev_roadmap.md's "Incremental analysis" entry and
 # prox/incremental.py's module docstring for scope - this merges *data*
 # across runs so a recurring export doesn't need re-uploading in full each
 # time; it does not make discovery/conformance themselves incremental, and

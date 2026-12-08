@@ -1,7 +1,7 @@
 """
 Profiles run_full_analysis() stage-by-stage against synthetic clickstream logs.
 
-Part of Phase 4b (see docs/dev_optimization.md, item #2): the optimization
+Part of Phase 4b (see docs/dev/dev_optimization.md, item #2): the optimization
 pass so far was code-reading-based reasoning, not measurement. This generates
 a realistically-shaped event log and times each pipeline stage to find out
 where wall-clock time actually goes at scale.
