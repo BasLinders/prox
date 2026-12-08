@@ -1,4 +1,2 @@
--r requirements.txt
-pytest>=7.0.0
-pyflakes>=3.0.0
-scikit-learn>=1.3.0,<2.0.0
+# Everything requirements.txt installs, plus test and lint tools.
+-e .[ml,bigquery-client,dev]

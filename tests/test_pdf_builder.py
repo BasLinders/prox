@@ -1,5 +1,4 @@
 import pandas as pd
-import pytest
 
 from utility.pdf_builder import (
     AI_CONCLUSION_KEY,

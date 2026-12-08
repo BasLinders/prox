@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prox"
+version = "0.1.0"
+description = "Process eXcavator - process mining for customer journeys from any event log"
+readme = "README.md"
+requires-python = ">=3.9"
+# The single source of truth for dependencies: requirements.txt and
+# requirements-dev.txt install this package rather than listing their own.
+dependencies = [
+    "pandas>=1.5.0,<4.0.0",
+    "numpy>=1.20.0,<3.0.0",
+    "matplotlib>=3.5.0,<4.0.0",
+    "seaborn>=0.11.0,<1.0.0",
+    "pm4py>=2.7.0,<3.0.0",
+    "streamlit>=1.61.0,<2.0.0",
+    "reportlab>=4.0.0,<6.0.0",
+]
+
+[project.optional-dependencies]
+# Predictive Insights / conversion propensity model (docs/dev/ML_roadmap.md).
+ml = [
+    "scikit-learn>=1.3.0,<2.0.0",
+]
+# The BigQuery client libraries on their own, without first-order-engine:
+# the pandas dtypes and Storage API client that BigQuery result downloads use.
+# requirements.txt installs these by default.
+bigquery-client = [
+    "db-dtypes==1.7.1",
+    "google-cloud-bigquery-storage",
+]
+# BigQuery live data source (docs/dev/dev_roadmap.md). Pulls in
+# first-order-engine's foe.data.DataEngine, gated behind its own [bigquery]
+# extra since it's not on PyPI. Requires Python >=3.10. foe's version string
+# never bumps, so to pick up upstream changes reinstall it with
+#   pip install --upgrade --force-reinstall "foe[bigquery] @ git+https://github.com/BasLinders/first-order-engine.git"
+bigquery = [
+    "prox[bigquery-client]",
+    "foe[bigquery] @ git+https://github.com/BasLinders/first-order-engine.git",
+]
+# Optional AI conclusion step (utility/ai_client.py). 1.51 is the first
+# release with ThinkingConfig.thinking_level. Also needs GEMINI_API_KEY in
+# .streamlit/secrets.toml.
+ai = [
+    "google-genai>=1.51.0,<3.0.0",
+]
+dev = [
+    "pytest>=7.0.0",
+    "pyflakes>=3.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["prox*", "utility*"]
+
+[tool.setuptools.package-data]
+# The process explorer component's JS/CSS and vendored Cytoscape.js are read
+# from disk at runtime, so a non-editable install has to ship them.
+"prox.components.process_explorer" = ["*.js", "*.css", "vendor/*"]

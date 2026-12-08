@@ -1,30 +1,11 @@
-pandas>=1.5.0,<4.0.0
-numpy>=1.20.0,<3.0.0
-matplotlib>=3.5.0,<4.0.0
-seaborn>=0.11.0,<1.0.0
-pm4py>=2.7.0,<3.0.0
-streamlit>=1.61.0,<2.0.0
-reportlab>=4.0.0,<6.0.0
-db-dtypes==1.7.1
-google-cloud-bigquery-storage
-
-# Optional: BigQuery live data source (docs/dev_roadmap.md). Not installed
-# by default - most users run PRoX CSV-only. Requires Python >=3.10 and
-# pulls in first-order-engine's core deps (incl. Prophet, which may need a
-# compiled Stan backend). Install (or reinstall to pick up upstream changes -
-# foe's version string never bumps, so a plain `pip install` of the same URL
-# silently keeps a stale build; --upgrade --force-reinstall makes pip
-# actually re-clone) with:
-#   pip install --upgrade --force-reinstall "foe[bigquery] @ git+https://github.com/BasLinders/first-order-engine.git"
-
-# Optional: Predictive Insights / conversion propensity model
-# (docs/ML_roadmap.md). Not installed by default - most users run PRoX
-# without the ML layer. Adds scikit-learn (pure Python + numpy/scipy, no
-# GPU/compiled deps). Install with:
-#   pip install -e ".[ml]"
-
-# Optional: AI conclusion (utility/ai_client.py) - a Gemini-written summary
-# and next steps for a finished analysis, also offered in the PDF report.
-# Not installed by default. Install with:
-#   pip install -e ".[ai]"
-# and add GEMINI_API_KEY to .streamlit/secrets.toml.
+# Dependencies are declared once, in pyproject.toml. This file installs ProX
+# from there with the same set this file has always installed by default:
+# the core app, the Predictive Insights model ([ml]) and the BigQuery client
+# libraries ([bigquery-client]).
+#
+# Other optional extras (see pyproject.toml):
+#   pip install -e ".[bigquery]"   BigQuery live data source (first-order-engine,
+#                                  Python >=3.10, plus .streamlit/secrets.toml)
+#   pip install -e ".[ai]"         AI conclusion (plus GEMINI_API_KEY in
+#                                  .streamlit/secrets.toml)
+-e .[ml,bigquery-client]
