@@ -257,7 +257,14 @@ prox/               Engine package — import this from any Python script
 ├── mock_data.py    Mock GA4-style event log generator
 └── pipeline.py     Orchestrator — runs all stages in sequence
 
-main.py             Streamlit app (UI layer only)
+main.py             Streamlit app entry point: page setup, data loading, sidebar
+                    and filters, then the results
+app/                The app's UI modules main.py uses
+├── state.py        Session-state keys and settings restored from a saved run/preset
+├── caching.py      Streamlit caches around loading, filtering and the pipeline
+├── results.py      The results area (one fragment): summary, tabs, AI, PDF
+├── tabs/           One module per results tab, each with render(results)
+├── ai_conclusion.py, propensity.py, widgets.py
 utility/            Standalone UI-layer tools main.py wires in - BigQuery live
                     data source (utility/bigquery_source.py, optional:
                     prox[bigquery] + .streamlit/secrets.toml) and the modular,

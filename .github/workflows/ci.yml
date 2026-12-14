@@ -21,7 +21,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Lint (pyflakes)
-        run: python -m pyflakes prox utility main.py scripts tests
+        run: python -m pyflakes prox utility app main.py scripts tests
 
       - name: Test (pytest)
         run: python -m pytest tests/ -v
