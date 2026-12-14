@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prox"
-version = "0.1.0"
+version = "0.3.0"
 description = "Process eXcavator - process mining for customer journeys from any event log"
 readme = "README.md"
 requires-python = ">=3.9"
